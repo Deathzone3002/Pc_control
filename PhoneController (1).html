@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Deathzone Remote</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090e1b;--panel:#111a2d;--panel2:#17233a;--line:#263653;
+  --text:#f4f7ff;--muted:#9eacc7;--blue:#70a5ff;--cyan:#5de1df;
+  --green:#55d6a2;--red:#ff7185;--key:#202e49;--keyDown:#30466d;
+  --shadow:0 18px 55px rgba(0,0,0,.25)
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;padding:16px 14px calc(24px + env(safe-area-inset-bottom));
+  color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(ellipse at 50% -15%,#20375f 0%,#101a30 32%,var(--bg) 72%)}
+button,input{font:inherit}
+button{border:1px solid var(--line);color:var(--text);background:linear-gradient(180deg,#22314d,#192640);
+  border-radius:13px;min-height:44px;padding:10px 13px;font-weight:650;cursor:pointer;touch-action:manipulation;
+  box-shadow:0 4px 12px rgba(0,0,0,.12);transition:transform .08s,border-color .15s,background .15s}
+button:active{transform:scale(.97);background:var(--keyDown)}
+button:disabled{opacity:.55;cursor:wait}
+input{width:100%;min-width:0;height:48px;border:1px solid var(--line);border-radius:13px;background:#0c1425;color:var(--text);padding:0 14px;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(112,165,255,.13)}
+.hidden{display:none!important}
+.app{max-width:940px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 1px 18px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:45px;height:45px;flex:0 0 45px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#6ca6ff,#57e0d4);color:#071321;font-size:19px;font-weight:950;letter-spacing:-1px;
+  box-shadow:0 8px 25px rgba(81,179,224,.25)}
+.brand h1{font-size:17px;line-height:1.1;margin:0;font-weight:850;letter-spacing:.2px}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:11px;letter-spacing:.13em;text-transform:uppercase}
+.status{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:8px 11px;
+  color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap;background:rgba(11,18,32,.65)}
+.dot{width:7px;height:7px;border-radius:50%;background:#71809d;box-shadow:0 0 0 3px rgba(113,128,157,.13)}
+.status.on{color:#b5f5dc;border-color:rgba(85,214,162,.28)}.status.on .dot{background:var(--green);box-shadow:0 0 0 3px rgba(85,214,162,.15)}
+.status.bad{color:#ffc0c9;border-color:rgba(255,113,133,.28)}.status.bad .dot{background:var(--red)}
+.card{background:linear-gradient(155deg,rgba(22,34,56,.97),rgba(14,23,40,.97));border:1px solid var(--line);
+  border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.login-wrap{max-width:520px;margin:5vh auto 0}
+.eyebrow{color:var(--cyan);font-size:10px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}
+.login-title{font-size:26px;line-height:1.13;letter-spacing:-.7px;margin:8px 0 9px}
+.sub{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 18px}
+.field{display:grid;gap:7px;margin:12px 0}.field label{font-size:11px;color:#bdc9df;font-weight:750;letter-spacing:.04em}
+.primary{width:100%;min-height:49px;margin-top:7px;border:0;color:#061321;background:linear-gradient(100deg,#78aaff,#63e1d5);
+  font-weight:900;box-shadow:0 9px 22px rgba(86,177,220,.17)}
+.notice{margin-top:14px;padding:12px 13px;border-radius:13px;background:rgba(93,225,223,.06);border:1px solid rgba(93,225,223,.15);
+  color:#b7cce0;font-size:11px;line-height:1.55}
+.message{min-height:18px;margin-top:11px;color:#ffd08a;font-size:12px;line-height:1.4}
+
+.device-panel{margin:15px 0 18px;padding:12px;border:1px solid #263c5c;border-radius:15px;background:rgba(7,14,27,.55)}
+.device-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.device-heading{font-size:10px;letter-spacing:.13em;font-weight:900;color:#c5d7f2}
+.device-caption{font-size:10px;color:var(--muted);margin-top:4px}
+.scan-button{min-height:35px;padding:6px 10px;border-radius:10px;font-size:10px;white-space:nowrap}
+.device-list{display:grid;gap:8px;max-height:245px;overflow:auto;padding-right:2px}
+.device-empty{padding:15px 10px;text-align:center;border:1px dashed #334967;border-radius:12px;color:var(--muted);font-size:11px;line-height:1.5}
+.device-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #2a3d5c;border-radius:12px;background:linear-gradient(130deg,rgba(28,46,73,.86),rgba(16,28,47,.9));min-width:0}
+.device-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:#243b5d;color:#b7dcff;font-size:17px}
+.device-meta{flex:1;min-width:0}
+.device-name{font-size:12px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device-ip{font-size:10px;color:#9cafcc;margin-top:3px;font-variant-numeric:tabular-nums}
+.device-status{font-size:9px;margin-top:4px;color:#9eacc7}
+.device-status.ready{color:#80e2b7}.device-status.unavailable{color:#e9b8a0}
+.device-select{min-height:34px;padding:6px 9px;border-radius:9px;font-size:9px;white-space:nowrap}
+.device-select.selected{background:linear-gradient(100deg,#78aaff,#63e1d5);color:#061321;border-color:transparent}
+.device-select:disabled{opacity:.45;cursor:not-allowed}
+.device-footnote{font-size:9px;color:#8294b2;line-height:1.45;margin-top:9px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:20px 2px 10px}
+.section-head h2{margin:0;font-size:14px;letter-spacing:.02em}.section-head p{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.mini-tag{color:#b6c9e5;background:#182841;padding:5px 8px;border:1px solid var(--line);border-radius:8px;font-size:10px;font-weight:800;white-space:nowrap}
+.screen-card{padding:12px}
+.screen-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 3px 11px}
+.screen-head strong{font-size:13px}.screen-head span{font-size:10px;color:var(--muted)}
+.screen-box{min-height:190px;max-height:57vh;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  border:1px solid #2b3e5e;border-radius:15px;background:repeating-linear-gradient(135deg,#0a1221,#0a1221 12px,#0d1729 12px,#0d1729 24px);position:relative}
+#screen{display:block;max-width:100%;max-height:57vh;width:auto;height:auto;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none}
+.placeholder{color:#7f91af;font-size:12px;padding:28px;text-align:center;line-height:1.6}
+.screen-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.screen-tools button{flex:1;min-width:85px;min-height:39px;padding:8px;font-size:11px}
+.danger{border-color:rgba(255,113,133,.3);background:rgba(105,31,51,.42);color:#ffb4bf}
+.layout-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:12px;align-items:stretch}
+.pad-card,.mouse-buttons{padding:13px}
+.pad{height:210px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;
+  border-radius:15px;border:1px solid #2f4568;background:radial-gradient(ellipse at center,#1d3150 0%,#12213a 65%,#0d182b 100%)}
+.pad:before{content:"";position:absolute;inset:12px;border:1px dashed rgba(143,174,220,.18);border-radius:11px;pointer-events:none}
+.pad-content{text-align:center;pointer-events:none;z-index:1}.pad-icon{font-size:30px;opacity:.9;line-height:1.3}.pad-label{font-size:13px;font-weight:850;margin-top:5px}.pad-help{font-size:10px;color:#9cafcc;margin-top:5px}
+.pad.active{border-color:var(--cyan);background:radial-gradient(ellipse at center,#25435e,#11223a 72%)}
+.mouse-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100%}
+.mouse-actions button{min-height:52px;font-size:11px;padding:8px 5px}
+.mouse-actions button:first-child{grid-column:span 2;background:linear-gradient(100deg,#78aaff,#63e1d5);color:#071321;border:0}
+.scroll-row{display:flex;gap:8px;margin-top:9px}.scroll-row button{flex:1;min-height:39px;font-size:11px}
+.keyboard-card{padding:12px}
+.keyboard-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}
+.keyboard-toolbar button{font-size:10px;min-height:35px;padding:6px 10px}
+.key-rows{display:grid;gap:7px}
+.key-row{display:flex;justify-content:center;gap:5px}
+.key{flex:1;min-width:0;min-height:43px;padding:5px 1px;border-radius:9px;background:linear-gradient(180deg,#233451,#1a2942);
+  border:1px solid #304563;font-size:13px;font-weight:750;box-shadow:0 3px 0 #0a1220}
+.key.wide{flex:1.5;font-size:10px}.key.extra{flex:2;font-size:10px}.key.space{flex:5}.key.mod{background:#2a3b5a;color:#c8d7f0}.key.active{background:#385a88;border-color:#79b3ff;color:#fff;box-shadow:0 0 0 2px rgba(112,165,255,.12)}
+.key:active{box-shadow:0 1px 0 #0a1220;transform:translateY(2px)}
+.keyboard-note{color:var(--muted);font-size:10px;line-height:1.5;margin:11px 2px 0}
+.footer{color:#71809b;text-align:center;font-size:10px;margin:19px 0 2px;line-height:1.55}
+@media(max-width:650px){body{padding:12px 10px calc(20px + env(safe-area-inset-bottom))}.brand h1{font-size:15px}.logo{width:40px;height:40px;flex-basis:40px}.status{font-size:10px;padding:7px 9px}.layout-grid{grid-template-columns:1fr}.pad{height:175px}.screen-box{min-height:170px}.card{border-radius:17px;padding:13px}.keyboard-card{padding:10px}.key-row{gap:4px}.key{min-height:40px;font-size:12px}.key.wide{font-size:9px}}
+@media(max-width:360px){.key{min-height:37px;font-size:11px}.key-row{gap:3px}.key.wide{font-size:8px}.topbar{gap:7px}.status{padding:6px 7px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">DZ</div>
+      <div><h1>DEATHZONE REMOTE</h1><p>Desktop control station</p></div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Not connected</span></div>
+  </header>
+
+  <section class="login-wrap" id="loginCard">
+    <div class="card">
+      <div class="eyebrow">Secure local connection</div>
+      <h2 class="login-title">Connect to your PC.</h2>
+      <p class="sub">Use your phone as a touchpad, keyboard, and live desktop viewer. Your phone and PC must be on the same trusted Wi-Fi network.</p>
+      <div class="device-panel">
+        <div class="device-toolbar">
+          <div><div class="device-heading">DEVICES ON YOUR NETWORK</div><div class="device-caption" id="deviceCaption">Scanning your Wi-Fi network…</div></div>
+          <button type="button" id="refreshDevices" class="scan-button">↻ Scan</button>
+        </div>
+        <div class="device-list" id="deviceList" aria-live="polite">
+          <div class="device-empty">Looking for devices on your local network…</div>
+        </div>
+        <div class="device-footnote" id="deviceFootnote">Only devices running the Deathzone server can be controlled. Other devices are shown for identification.</div>
+      </div>
+      <div class="field"><label for="username">USERNAME</label><input id="username" type="text" autocomplete="username" value="Deathzone3002"></div>
+      <div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password"></div>
+      <button class="primary" id="connectBtn" disabled>SELECT A PC TO CONNECT <span aria-hidden="true">→</span></button>
+      <div class="message" id="loginMessage" role="status"></div>
+      <div class="notice">Open this page using the address printed in the PC terminal. A standalone HTML file cannot scan Wi-Fi devices by itself. Use only on a trusted network and never expose the server to the internet.</div>
+    </div>
+  </section>
+
+  <main id="controlPanel" class="hidden">
+    <div class="section-head"><div><h2>LIVE DESKTOP</h2><p>Tap the screen to click. Drag to move windows or select.</p></div><span class="mini-tag" id="screenInfo">WAITING</span></div>
+    <section class="card screen-card">
+      <div class="screen-box" id="screenBox">
+        <img id="screen" class="hidden" alt="Live PC screen" draggable="false">
+        <div id="screenPlaceholder" class="placeholder">Waiting for the first screen frame…</div>
+      </div>
+      <div class="screen-tools">
+        <button id="fullscreenBtn">⛶ Full screen</button>
+        <button id="screenRightBtn">Right click</button>
+        <button id="screenMiddleBtn">Middle click</button>
+        <button id="disconnectBtn" class="danger">Disconnect</button>
+      </div>
+    </section>
+
+    <div class="section-head"><div><h2>MOUSE CONTROL</h2><p>Use the touchpad for smooth movement and dragging.</p></div><span class="mini-tag">TOUCHPAD</span></div>
+    <div class="layout-grid">
+      <section class="card pad-card">
+        <div class="pad" id="touchpad" aria-label="Mouse touchpad">
+          <div class="pad-content"><div class="pad-icon">⌖</div><div class="pad-label">Touchpad</div><div class="pad-help">Move finger · tap to click · drag to hold</div></div>
+        </div>
+        <div class="scroll-row"><button id="scrollUp">↑ Scroll up</button><button id="scrollDown">↓ Scroll down</button></div>
+      </section>
+      <section class="card mouse-buttons">
+        <div class="mouse-actions">
+          <button id="leftClick">● Left click</button>
+          <button id="doubleClick">Double click</button>
+          <button id="rightClick">Right click</button>
+          <button id="middleClick">Middle click</button>
+          <button id="releaseMouse">Release buttons</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="section-head"><div><h2>ON-SCREEN KEYBOARD</h2><p>Tap the keys below to type directly on your PC.</p></div><span class="mini-tag">QWERTY</span></div>
+    <section class="card keyboard-card">
+      <div class="keyboard-toolbar">
+        <button data-hotkey="ctrl,c">Ctrl + C</button>
+        <button data-hotkey="ctrl,v">Ctrl + V</button>
+        <button data-hotkey="ctrl,a">Ctrl + A</button>
+        <button data-hotkey="alt,tab">Alt + Tab</button>
+        <button data-hotkey="win,d">Win + D</button>
+        <button data-hotkey="ctrl,shift,esc">Task Manager</button>
+      </div>
+      <div class="key-rows" id="keyboard">
+        <div class="key-row">
+          <button class="key" data-key="Escape">Esc</button><button class="key" data-key="F1">F1</button><button class="key" data-key="F2">F2</button><button class="key" data-key="F3">F3</button><button class="key" data-key="F4">F4</button><button class="key" data-key="F5">F5</button><button class="key" data-key="F6">F6</button><button class="key" data-key="F7">F7</button><button class="key" data-key="F8">F8</button><button class="key" data-key="F9">F9</button><button class="key" data-key="F10">F10</button><button class="key" data-key="F11">F11</button><button class="key" data-key="F12">F12</button>
+        </div>
+        <div class="key-row">
+          <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button><button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button><button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button><button class="key" data-key="0">0</button><button class="key" data-key="-">-</button><button class="key" data-key="=">=</button><button class="key wide" data-key="Backspace">⌫</button>
+        </div>
+        <div class="key-row">
+          <button class="key wide" data-key="Tab">Tab</button><button class="key" data-key="q">Q</button><button class="key" data-key="w">W</button><button class="key" data-key="e">E</button><button class="key" data-key="r">R</button><button class="key" data-key="t">T</button><button class="key" data-key="y">Y</button><button class="key" data-key="u">U</button><button class="key" data-key="i">I</button><button class="key" data-key="o">O</button><button class="key" data-key="p">P</button><button class="key" data-key="[">[</button><button class="key" data-key="]">]</button>
+        </div>
+        <div class="key-row">
+          <button class="key wide mod" data-action="caps">Caps</button><button class="key" data-key="a">A</button><button class="key" data-key="s">S</button><button class="key" data-key="d">D</button><button class="key" data-key="f">F</button><button class="key" data-key="g">G</button><button class="key" data-key="h">H</button><button class="key" data-key="j">J</button><button class="key" data-key="k">K</button><button class="key" data-key="l">L</button><button class="key" data-key=";">;</button><button class="key" data-key="'">'</button><button class="key wide" data-key="Enter">Enter</button>
+        </div>
+        <div class="key-row">
+          <button class="key wide mod" data-mod="shift">Shift</button><button class="key" data-key="z">Z</button><button class="key" data-key="x">X</button><button class="key" data-key="c">C</button><button class="key" data-key="v">V</button><button class="key" data-key="b">B</button><button class="key" data-key="n">N</button><button class="key" data-key="m">M</button><button class="key" data-key=",">,</button><button class="key" data-key=".">.</button><button class="key" data-key="/">/</button><button class="key wide mod" data-mod="shift">Shift</button>
+        </div>
+        <div class="key-row">
+          <button class="key wide mod" data-mod="ctrl">Ctrl</button><button class="key wide mod" data-mod="alt">Alt</button><button class="key wide mod" data-mod="win">Win</button><button class="key space" data-key="Space">Space</button><button class="key" data-key="ArrowLeft">←</button><button class="key" data-key="ArrowUp">↑</button><button class="key" data-key="ArrowDown">↓</button><button class="key" data-key="ArrowRight">→</button>
+        </div>
+        <div class="key-row">
+          <button class="key wide" data-key="Home">Home</button><button class="key wide" data-key="End">End</button><button class="key wide" data-key="PageUp">PgUp</button><button class="key wide" data-key="PageDown">PgDn</button><button class="key wide" data-key="Delete">Del</button><button class="key wide" data-key="Insert">Ins</button>
+        </div>
+      </div>
+      <p class="keyboard-note">Shift, Ctrl, Alt and Win stay selected until you tap them again. Shift is cleared after the next key. Caps Lock toggles normally. This is a real on-screen keyboard — there is no text-entry box.</p>
+    </section>
+    <div class="footer">DEATHZONE REMOTE · Connected devices can control this PC. Stop at any time with Disconnect or Ctrl+C in the PC terminal.</div>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var ws = null;
+  var authenticated = false;
+  var selectedDevice = null;
+  var stickyModifiers = new Set();
+  var capsLock = false;
+  var padPointer = null;
+  var screenPointer = null;
+  var latestPoint = {x:0.5,y:0.5};
+
+  function setStatus(message, mode){
+    $('statusText').textContent = message;
+    $('status').className = 'status' + (mode ? ' ' + mode : '');
+  }
+  function loginMessage(message){ $('loginMessage').textContent = message || ''; }
+  function send(payload){
+    if(!ws || ws.readyState !== WebSocket.OPEN || !authenticated) return;
+    payload.type = 'control';
+    ws.send(JSON.stringify(payload));
+  }
+  function disconnect(message){
+    authenticated = false;
+    stickyModifiers.clear();
+    capsLock = false;
+    document.querySelectorAll('.key.active').forEach(function(key){key.classList.remove('active');});
+    if(ws){ try{ws.close();}catch(e){} ws = null; }
+    $('controlPanel').classList.add('hidden');
+    $('loginCard').classList.remove('hidden');
+    $('screen').classList.add('hidden');
+    $('screenPlaceholder').classList.remove('hidden');
+    $('connectBtn').disabled = !selectedDevice;
+    setStatus('Not connected','');
+    if(message) loginMessage(message);
+  }
+
+  // Small SHA-256/HMAC/PBKDF2 fallback for browsers where Web Crypto is
+  // unavailable on a local http:// Wi-Fi address.
+  var SHA_K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  function rotr(x,n){return (x>>>n)|(x<<(32-n));}
+  function sha256(bytes){
+    var bitLength = bytes.length * 8;
+    var padLength = (56 - ((bytes.length + 1) % 64) + 64) % 64;
+    var data = new Uint8Array(bytes.length + 1 + padLength + 8);
+    data.set(bytes); data[bytes.length] = 0x80;
+    var view = new DataView(data.buffer);
+    var hi = Math.floor(bitLength / 0x100000000), lo = bitLength >>> 0;
+    view.setUint32(data.length - 8, hi, false); view.setUint32(data.length - 4, lo, false);
+    var h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var w = new Uint32Array(64);
+    for(var offset=0; offset<data.length; offset+=64){
+      for(var i=0;i<16;i++) w[i]=view.getUint32(offset+i*4,false);
+      for(var j=16;j<64;j++){
+        var s0=rotr(w[j-15],7)^rotr(w[j-15],18)^(w[j-15]>>>3);
+        var s1=rotr(w[j-2],17)^rotr(w[j-2],19)^(w[j-2]>>>10);
+        w[j]=(w[j-16]+s0+w[j-7]+s1)>>>0;
+      }
+      var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+      for(var t=0;t<64;t++){
+        var S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+        var ch=(e&f)^(~e&g);
+        var temp1=(hh+S1+ch+SHA_K[t]+w[t])>>>0;
+        var S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+        var maj=(a&b)^(a&c)^(b&c);
+        var temp2=(S0+maj)>>>0;
+        hh=g;g=f;f=e;e=(d+temp1)>>>0;d=c;c=b;b=a;a=(temp1+temp2)>>>0;
+      }
+      h[0]=(h[0]+a)>>>0;h[1]=(h[1]+b)>>>0;h[2]=(h[2]+c)>>>0;h[3]=(h[3]+d)>>>0;
+      h[4]=(h[4]+e)>>>0;h[5]=(h[5]+f)>>>0;h[6]=(h[6]+g)>>>0;h[7]=(h[7]+hh)>>>0;
+    }
+    var out=new Uint8Array(32),outView=new DataView(out.buffer);
+    for(var k=0;k<8;k++) outView.setUint32(k*4,h[k],false);
+    return out;
+  }
+  function concatBytes(a,b){var out=new Uint8Array(a.length+b.length);out.set(a,0);out.set(b,a.length);return out;}
+  function hmacSha256(key,message){
+    var block=new Uint8Array(64);
+    if(key.length>64) key=sha256(key);
+    block.set(key);
+    var inner=new Uint8Array(64),outer=new Uint8Array(64);
+    for(var i=0;i<64;i++){inner[i]=block[i]^0x36;outer[i]=block[i]^0x5c;}
+    return sha256(concatBytes(outer,sha256(concatBytes(inner,message))));
+  }
+  async function pbkdf2Fallback(passwordBytes,saltBytes,iterations){
+    var blockSalt=concatBytes(saltBytes,new Uint8Array([0,0,0,1]));
+    var u=hmacSha256(passwordBytes,blockSalt), result=u.slice();
+    for(var i=1;i<iterations;i++){
+      u=hmacSha256(passwordBytes,u);
+      for(var j=0;j<result.length;j++) result[j]^=u[j];
+      if(i%500===0) await new Promise(function(resolve){setTimeout(resolve,0);});
+    }
+    return result;
+  }
+  function toHex(bytes){return Array.prototype.map.call(bytes,function(b){return b.toString(16).padStart(2,'0');}).join('');}
+
+  async function makeProof(username,password,challenge){
+    var enc=new TextEncoder();
+    var pass=enc.encode(username+':'+password);
+    var salt=enc.encode(challenge.salt);
+    var derived;
+    if(window.crypto && window.crypto.subtle){
+      var material=await window.crypto.subtle.importKey('raw',pass,'PBKDF2',false,['deriveBits']);
+      derived=new Uint8Array(await window.crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:challenge.iterations,hash:'SHA-256'},material,256));
+    }else{
+      loginMessage('Securing login on this browser…');
+      derived=await pbkdf2Fallback(pass,salt,challenge.iterations);
+    }
+    return toHex(hmacSha256(derived,enc.encode(challenge.nonce)));
+  }
+
+  function makeEndpoint(address){
+    var value=address.trim();
+    if(!value) throw new Error('Enter the PC address shown in its terminal.');
+    if(/^https:\/\//i.test(value)) value=value.replace(/^https:/i,'wss:');
+    else if(/^http:\/\//i.test(value)) value=value.replace(/^http:/i,'ws:');
+    else if(!/^wss?:\/\//i.test(value)) value='ws://'+value;
+    var url=new URL(value);
+    if(!url.port) url.port='8765';
+    url.pathname='/ws';url.search='';url.hash='';
+    return url.toString();
+  }
+
+
+  function setDeviceMessage(message){
+    $('deviceList').textContent='';
+    var empty=document.createElement('div');
+    empty.className='device-empty';
+    empty.textContent=message;
+    $('deviceList').appendChild(empty);
+  }
+
+  function renderDevices(data){
+    var devices=(data && Array.isArray(data.devices))?data.devices:[];
+    $('deviceList').textContent='';
+    $('deviceCaption').textContent=(devices.length+' device'+(devices.length===1?'':'s')+' found · '+(data.network||'local network'));
+    $('deviceFootnote').textContent=data.note || 'Only devices running the Deathzone server can be controlled.';
+    if(!devices.length){setDeviceMessage('No devices were discovered. Check that the PC and phone use the same Wi-Fi.');return;}
+
+    var currentHost=location.hostname;
+    var preferred=null;
+    devices.forEach(function(device){
+      var row=document.createElement('div');row.className='device-item';
+      var icon=document.createElement('div');icon.className='device-icon';icon.textContent=device.isThisPC?'▣':'◉';
+      var meta=document.createElement('div');meta.className='device-meta';
+      var name=document.createElement('div');name.className='device-name';name.textContent=device.name || 'Unknown device';
+      var ip=document.createElement('div');ip.className='device-ip';ip.textContent=device.ip;
+      var status=document.createElement('div');status.className='device-status '+(device.controllerAvailable?'ready':'unavailable');
+      status.textContent=device.controllerAvailable?'Deathzone server ready · This PC':'Discovered on network · No controller server detected';
+      meta.appendChild(name);meta.appendChild(ip);meta.appendChild(status);
+      var choose=document.createElement('button');choose.type='button';choose.className='device-select';
+      if(device.controllerAvailable){
+        choose.textContent='Select';
+        choose.addEventListener('click',function(){selectDevice(device,choose);});
+        if(!preferred || device.ip===currentHost)preferred={device:device,button:choose};
+      }else{
+        choose.textContent='Unavailable';choose.disabled=true;
+      }
+      row.appendChild(icon);row.appendChild(meta);row.appendChild(choose);$('deviceList').appendChild(row);
+    });
+    if(preferred)selectDevice(preferred.device,preferred.button);
+    else {
+      selectedDevice=null;$('connectBtn').disabled=true;
+      $('connectBtn').textContent='NO CONTROLLER AVAILABLE';
+    }
+  }
+
+  function selectDevice(device,button){
+    if(!device || !device.controllerAvailable)return;
+    selectedDevice=device;
+    document.querySelectorAll('.device-select').forEach(function(item){
+      item.classList.remove('selected');
+      if(!item.disabled)item.textContent='Select';
+    });
+    button.classList.add('selected');button.textContent='Selected';
+    $('connectBtn').disabled=false;
+    $('connectBtn').textContent='CONNECT TO '+String(device.name||'THIS PC').toUpperCase()+' →';
+  }
+
+  async function refreshDevices(){
+    if(location.protocol==='file:' || !location.hostname){
+      $('deviceCaption').textContent='Server page required';
+      setDeviceMessage('Open the address printed in the PC terminal, for example http://192.168.1.20:8765. A standalone HTML file cannot discover other Wi-Fi devices because browsers block LAN scanning.');
+      $('connectBtn').disabled=true;
+      $('connectBtn').textContent='OPEN THE SERVER ADDRESS FIRST';
+      return;
+    }
+    $('refreshDevices').disabled=true;
+    $('deviceCaption').textContent='Scanning your local network…';
+    setDeviceMessage('Searching your Wi-Fi network and resolving device names…');
+    try{
+      var response=await fetch('/api/devices?refresh='+Date.now(),{cache:'no-store'});
+      if(!response.ok)throw new Error('Discovery request failed ('+response.status+').');
+      var data=await response.json();
+      renderDevices(data);
+    }catch(error){
+      $('deviceCaption').textContent='Discovery unavailable';
+      setDeviceMessage(error.message+' Make sure the updated Python server is running, then refresh.');
+      $('connectBtn').disabled=true;
+    }finally{$('refreshDevices').disabled=false;}
+  }
+
+  $('refreshDevices').addEventListener('click',refreshDevices);
+  refreshDevices();
+
+  $('connectBtn').addEventListener('click',function(){
+    var username=$('username').value.trim();
+    var password=$('password').value;
+    var endpoint;
+    if(!selectedDevice){loginMessage('Select the PC running the Deathzone server first.');return;}
+    try{endpoint=makeEndpoint(selectedDevice.ip + ':8765');}catch(err){loginMessage(err.message);return;}
+    if(!username || !password){loginMessage('Enter your username and password.');return;}
+    if(ws){try{ws.close();}catch(e){}}
+    authenticated=false;
+    $('connectBtn').disabled=true;
+    loginMessage('Connecting to your PC…');setStatus('Connecting','');
+    try{
+      ws=new WebSocket(endpoint);
+      ws.onopen=function(){loginMessage('Connected. Checking your login…');};
+      ws.onmessage=async function(event){
+        var msg;try{msg=JSON.parse(event.data);}catch(e){return;}
+        if(msg.type==='challenge'){
+          try{
+            var proof=await makeProof(username,password,msg);
+            if(ws && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:'auth',username:username,proof:proof}));
+          }catch(err){loginMessage(err.message || 'Could not verify login.');disconnect(err.message || 'Could not verify login.');}
+        }else if(msg.type==='authenticated'){
+          authenticated=true;$('password').value='';
+          $('loginCard').classList.add('hidden');$('controlPanel').classList.remove('hidden');
+          setStatus('Connected','on');loginMessage('');
+        }else if(msg.type==='auth_failed'){
+          disconnect('Incorrect username or password.');setStatus('Login failed','bad');
+        }else if(msg.type==='busy'){
+          disconnect('Another phone is already connected to this PC.');
+        }else if(msg.type==='frame'){
+          $('screen').src='data:image/jpeg;base64,'+msg.data;
+          $('screen').classList.remove('hidden');$('screenPlaceholder').classList.add('hidden');
+          $('screenInfo').textContent=msg.screenWidth+' × '+msg.screenHeight+' · LIVE';
+        }
+      };
+      ws.onerror=function(){setStatus('Connection error','bad');loginMessage('Could not connect. Check the IP address, Wi-Fi, and Windows Firewall.');};
+      ws.onclose=function(){
+        if(authenticated) disconnect('The PC connection closed. Reconnect when the server is running.');
+        else {$('connectBtn').disabled=false;if($('statusText').textContent==='Connecting')setStatus('Not connected','');}
+      };
+    }catch(err){$('connectBtn').disabled=false;setStatus('Connection error','bad');loginMessage(err.message || 'Connection failed.');}
+  });
+  $('password').addEventListener('keydown',function(e){if(e.key==='Enter')$('connectBtn').click();});
+
+  function imagePoint(event){
+    var rect=$('screen').getBoundingClientRect();
+    return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+  }
+  $('screen').addEventListener('pointerdown',function(e){
+    if(!authenticated)return;e.preventDefault();screenPointer=e.pointerId;latestPoint=imagePoint(e);
+    try{$('screen').setPointerCapture(e.pointerId);}catch(err){}
+    send({action:'mouse_down',x:latestPoint.x,y:latestPoint.y,button:'left'});
+  });
+  $('screen').addEventListener('pointermove',function(e){
+    if(!authenticated || screenPointer!==e.pointerId)return;e.preventDefault();latestPoint=imagePoint(e);
+    send({action:'mouse_move',x:latestPoint.x,y:latestPoint.y});
+  });
+  function releaseScreenPointer(e){
+    if(screenPointer===null || (e && e.pointerId!==screenPointer))return;
+    if(e) latestPoint=imagePoint(e);
+    send({action:'mouse_up',x:latestPoint.x,y:latestPoint.y,button:'left'});screenPointer=null;
+  }
+  $('screen').addEventListener('pointerup',releaseScreenPointer);
+  $('screen').addEventListener('pointercancel',releaseScreenPointer);
+  $('screen').addEventListener('contextmenu',function(e){e.preventDefault();});
+  $('screen').addEventListener('wheel',function(e){e.preventDefault();send({action:'scroll',amount:Math.max(-12,Math.min(12,Math.round(-e.deltaY/70)))});},{passive:false});
+
+  // Relative touchpad. A finger press holds the left mouse button; moving the
+  // finger drags. Lifting the finger releases it, so a short tap is a click.
+  $('touchpad').addEventListener('pointerdown',function(e){
+    if(!authenticated)return;e.preventDefault();padPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    $('touchpad').classList.add('active');
+    try{$('touchpad').setPointerCapture(e.pointerId);}catch(err){}
+    send({action:'mouse_down',button:'left'});
+  });
+  $('touchpad').addEventListener('pointermove',function(e){
+    if(!padPointer || padPointer.id!==e.pointerId)return;e.preventDefault();
+    var dx=(e.clientX-padPointer.x)*2.15,dy=(e.clientY-padPointer.y)*2.15;
+    padPointer.x=e.clientX;padPointer.y=e.clientY;
+    if(dx || dy)send({action:'mouse_move_delta',dx:dx,dy:dy});
+  });
+  function releasePad(e){
+    if(!padPointer || (e && e.pointerId!==padPointer.id))return;
+    send({action:'mouse_up',button:'left'});padPointer=null;$('touchpad').classList.remove('active');
+  }
+  $('touchpad').addEventListener('pointerup',releasePad);
+  $('touchpad').addEventListener('pointercancel',releasePad);
+  $('touchpad').addEventListener('contextmenu',function(e){e.preventDefault();});
+
+  $('leftClick').addEventListener('click',function(){send({action:'click',button:'left'});});
+  $('doubleClick').addEventListener('click',function(){send({action:'click',button:'left'});setTimeout(function(){send({action:'click',button:'left'});},100);});
+  $('rightClick').addEventListener('click',function(){send({action:'click',button:'right'});});
+  $('middleClick').addEventListener('click',function(){send({action:'click',button:'middle'});});
+  $('screenRightBtn').addEventListener('click',function(){send({action:'click',button:'right'});});
+  $('screenMiddleBtn').addEventListener('click',function(){send({action:'click',button:'middle'});});
+  $('releaseMouse').addEventListener('click',function(){send({action:'mouse_up',button:'left'});send({action:'mouse_up',button:'right'});send({action:'mouse_up',button:'middle'});});
+  $('scrollUp').addEventListener('click',function(){send({action:'scroll',amount:4});});
+  $('scrollDown').addEventListener('click',function(){send({action:'scroll',amount:-4});});
+  $('fullscreenBtn').addEventListener('click',function(){
+    var target=$('screenBox');
+    if(document.fullscreenElement){document.exitFullscreen();}
+    else if(target.requestFullscreen){target.requestFullscreen();}
+  });
+  $('disconnectBtn').addEventListener('click',function(){disconnect('Disconnected.');});
+
+  function refreshModifierButtons(){
+    document.querySelectorAll('[data-mod]').forEach(function(button){button.classList.toggle('active',stickyModifiers.has(button.dataset.mod));});
+    document.querySelectorAll('[data-action="caps"]').forEach(function(button){button.classList.toggle('active',capsLock);});
+  }
+  function sendKeyboardKey(key){
+    var modifiers=Array.from(stickyModifiers);
+    if(key.length===1 && /[a-z]/i.test(key)){
+      var useShift=stickyModifiers.has('shift') !== capsLock;
+      modifiers=modifiers.filter(function(m){return m!=='shift';});
+      if(useShift)modifiers.push('shift');
+    }
+    send({action:'press',key:key,modifiers:modifiers});
+    if(stickyModifiers.has('shift'))stickyModifiers.delete('shift');
+    refreshModifierButtons();
+  }
+  document.querySelectorAll('[data-mod]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var mod=button.dataset.mod;
+      if(stickyModifiers.has(mod))stickyModifiers.delete(mod);else stickyModifiers.add(mod);
+      refreshModifierButtons();
+    });
+  });
+  document.querySelectorAll('[data-action="caps"]').forEach(function(button){
+    button.addEventListener('click',function(){capsLock=!capsLock;send({action:'press',key:'CapsLock'});refreshModifierButtons();});
+  });
+  document.querySelectorAll('#keyboard [data-key]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var key=button.dataset.key;
+      if(key==='Space')key=' ';
+      sendKeyboardKey(key);
+    });
+  });
+  document.querySelectorAll('[data-hotkey]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var keys=button.dataset.hotkey.split(',').map(function(k){return k.trim();});
+      send({action:'hotkey',keys:keys});
+    });
+  });
+
+  // Optional physical keyboard connected to the phone/tablet.
+  var ignored=new Set(['Shift','Control','Alt','Meta','CapsLock']);
+  document.addEventListener('keydown',function(e){
+    if(!authenticated || e.repeat || ignored.has(e.key))return;
+    if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))return;
+    var mods=[];if(e.ctrlKey)mods.push('ctrl');if(e.altKey)mods.push('alt');if(e.shiftKey)mods.push('shift');if(e.metaKey)mods.push('win');
+    if(e.key.length===1){e.preventDefault();send({action:'press',key:e.key,modifiers:mods});}
+    else if(['Enter','Escape','Backspace','Tab','Delete','Insert','Home','End','PageUp','PageDown','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key)>=0 || /^F([1-9]|1[0-2])$/.test(e.key)){
+      e.preventDefault();send({action:'press',key:e.key,modifiers:mods});
+    }
+  });
+})();
+</script>
+</body>
+</html>
